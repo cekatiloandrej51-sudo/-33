@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Розклад 8-Ж</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    background: #141210;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    gap: 16px;
+  }
+  .widget {
+    width: 100%;
+    max-width: 440px;
+    background: linear-gradient(135deg, #B37A2D 0%, #8F5E1E 100%);
+    border-radius: 28px;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 12px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+  }
+  .status {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: rgba(255, 244, 224, 0.88);
+    text-transform: uppercase;
+  }
+  .main-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+  }
+  .subj-title {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .room-pill {
+    display: inline-block;
+    margin-top: 5px;
+    background: rgba(0,0,0,0.24);
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #FFF8EB;
+  }
+  .time-big {
+    font-size: 26px;
+    font-weight: 800;
+    margin-top: 14px;
+    letter-spacing: -0.02em;
+  }
+  .sub-day {
+    font-size: 15px;
+    font-weight: 700;
+    color: rgba(255,248,235,0.92);
+    margin-top: 2px;
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.32);
+    cursor: pointer;
+  }
+  .dot.active { background: #fff; transform: scale(1.15); }
+  .right-box {
+    background: rgba(255,255,255,0.16);
+    border-radius: 20px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .next-hdr {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: rgba(255,244,224,0.88);
+  }
+  .next-item { cursor: pointer; }
+  .next-title { font-size: 13px; font-weight: 700; }
+  .next-meta { font-size: 11px; color: rgba(255,248,235,0.86); margin-top: 1px; }
+  .controls {
+    width: 100%;
+    max-width: 440px;
+    background: #201D1A;
+    border-radius: 20px;
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  button {
+    background: #302B26;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.active { background: #B37A2D; }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div>
+    <div class="status" id="status">НАСТУПНИЙ УРОК</div>
+    <div class="main-row">
+      <div class="icon-box" id="icon">📘</div>
+      <div>
+        <div class="subj-title" id="subject">Українська л-ра</div>
+        <div class="room-pill" id="room">каб. 14</div>
+      </div>
+    </div>
+    <div class="time-big" id="time">8:00 – 8:40</div>
+    <div class="sub-day" id="sub">Завтра</div>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="right-box">
+    <div class="next-hdr">ДАЛІ</div>
+    <div id="nextList" style="display:flex;flex-direction:column;gap:9px;"></div>
+  </div>
+</div>
+
+<div class="controls" id="dayButtons">
+  <button data-day="auto" class="active">Зараз (авто)</button>
+  <button data-day="1">Пн</button>
+  <button data-day="2">Вт</button>
+  <button data-day="3">Ср</button>
+  <button data-day="4">Чт</button>
+  <button data-day="5">Пт</button>
+</div>
+
+<script>
+const bellsReg = {
+  "1":["8:00","8:40"],"2":["8:45","9:25"],"3":["9:35","10:15"],
+  "4":["10:30","11:10"],"5":["11:25","12:05"],"6":["12:15","12:55"],"7":["13:00","13:40"]
+};
+const bellsFri = {
+  "Год. сп.":["8:00","8:30"],"1":["8:35","9:15"],"2":["9:20","10:00"],"3":["10:10","10:50"],
+  "4":["11:00","11:40"],"5":["11:45","12:25"],"6":["12:30","13:10"],"7":["13:15","13:55"]
+};
+const sched = {
+  1:[["1","Українська л-ра","14","📘"],["2","Математика","14","➗"],["3","Музика","14","🎵"],["4","Історія","14","🏛️"],["5","Фізична культура","с/з","⚽"],["6","Англійська мова","14 / 40","🇬🇧"],["7","Інформатика","1 / 16","💻"]],
+  2:[["1","Німецька мова","14","🇩🇪"],["2","Технології","6 / 8","🛠️"],["3","Фізична культура","с/з","⚽"],["4","Українська мова","5 / 48","📘"],["5","Математика","5","➗"],["6","Географія","14","🌍"]],
+  3:[["1","Біологія","14","🧬"],["2","Українська л-ра","14","📘"],["3","Історія","14","🏛️"],["4","Фізкультура","с/з","⚽"],["5","Хімія","41","🧪"],["6","Хімія","41","🧪"],["7","Англійська мова","14 / 34","🇬🇧"]],
+  4:[["1","Німецька мова","14 / 42","🇩🇪"],["2","Фізика","19","⚛️"],["3","Фізика","19","⚛️"],["4","Англійська мова","14 / 40","🇬🇧"],["5","Українська мова","14 / 6","📘"],["6","Математика","14","➗"]],
+  5:[["Год. сп.","Год. спілкування","14","💬"],["1","Математика","14","➗"],["2","ЗБД","5","🛡️"],["3","Зарубіжна л-ра","46","📚"],["4","Українська мова","14 / 5","📘"],["5","Географія","14","🌍"],["6","Біологія","14","🧬"],["7","Інформатика","1 / 16","💻"]]
+};
+
+let forcedDay = "auto";
+let selectedIdx = null;
+
+function toMin(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+
+function render() {
+  const now = new Date();
+  let dow = forcedDay === "auto" ? now.getDay() : Number(forcedDay);
+  const curMin = now.getHours()*60 + now.getMinutes();
+
+  let lessons = sched[dow] || [];
+  let bells = dow === 5 ? bellsFri : bellsReg;
+  let status = "НАСТУПНИЙ УРОК";
+  let sub = ["Неділя","Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота"][dow];
+  let idx = 0;
+
+  if (forcedDay === "auto") {
+    if (lessons.length) {
+      let found = false;
+      for (let i=0; i<lessons.length; i++) {
+        const [s,e] = bells[lessons[i][0]];
+        if (curMin < toMin(s)) {
+          idx = i; status = "НАСТУПНИЙ УРОК"; sub = "Через " + (toMin(s)-curMin) + " хв"; found = true; break;
+        }
+        if (curMin >= toMin(s) && curMin < toMin(e)) {
+          idx = i; status = "ЗАРАЗ ЙДЕ УРОК"; sub = "До дзвінка " + (toMin(e)-curMin) + " хв"; found = true; break;
+        }
+      }
+      if (!found) {
+        dow = dow >= 5 ? 1 : dow + 1;
+        lessons = sched[dow];
+        bells = dow === 5 ? bellsFri : bellsReg;
+        sub = dow === 1 ? "У понеділок" : "Завтра";
+        idx = 0;
+      }
+    } else {
+      dow = 1;
+      lessons = sched[1];
+      bells = bellsReg;
+      sub = "У понеділок";
+      idx = 0;
+    }
+  }
+
+  if (selectedIdx !== null && lessons[selectedIdx]) idx = selectedIdx;
+  const cur = lessons[idx];
+  const [st, en] = bells[cur[0]];
+
+  document.getElementById("status").textContent = status;
+  document.getElementById("icon").textContent = cur[3];
+  document.getElementById("subject").textContent = cur[1];
+  document.getElementById("room").textContent = "каб. " + cur[2];
+  document.getElementById("time").textContent = st + " – " + en;
+  document.getElementById("sub").textContent = sub;
+
+  const dotsEl = document.getElementById("dots");
+  dotsEl.innerHTML = "";
+  lessons.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot" + (i === idx ? " active" : "");
+    d.onclick = () => { selectedIdx = i; render(); };
+    dotsEl.appendChild(d);
+  });
+
+  const nextEl = document.getElementById("nextList");
+  nextEl.innerHTML = "";
+  lessons.slice(idx + 1, idx + 4).forEach((l, offset) => {
+    const [ns] = bells[l[0]];
+    const div = document.createElement("div");
+    div.className = "next-item";
+    div.innerHTML = `<div class="next-title">${l[3]} ${l[1]}</div><div class="next-meta">${ns} · каб. ${l[2]}</div>`;
+    div.onclick = () => { selectedIdx = idx + 1 + offset; render(); };
+    nextEl.appendChild(div);
+  });
+}
+
+document.querySelectorAll("#dayButtons button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#dayButtons button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    forcedDay = btn.dataset.day;
+    selectedIdx = null;
+    render();
+  };
+});
+
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
